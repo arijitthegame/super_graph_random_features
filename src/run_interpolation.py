@@ -124,8 +124,8 @@ def main():
     # Create a dictionary to store the metrics
     metrics_dict = {
         "frobenius_norm": frobenius_norm,
-        "cosine_similarity": cosine_similarity
-        "time": elapsed
+        "cosine_similarity": cosine_similarity,
+        "time": elapsed,
         "integrator": integrator_type
     }
 
