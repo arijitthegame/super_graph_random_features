@@ -98,6 +98,8 @@ def main():
         default=6,
         help="Use right modulation functions from the list of all functions",
     )
+    parser.add_argument("--mu", type=float, default=.8, 
+                        help="regularization for convergence")
 
     # Check if running in a Jupyter environment and pass empty args if so
     if "ipykernel" in sys.modules:
@@ -105,8 +107,9 @@ def main():
     else:
         args = parser.parse_args()
 
-    mask_ratio = 0.8
-    mu = 0.8
+   
+    mask_ratio = 0.8 
+    mu = args.mu
 
     mesh_id = args.mesh_id
     integrator_type = args.integrator_type
@@ -172,7 +175,7 @@ def main():
         "cosine_similarity": cosine_similarity,
         "time": elapsed,
         "integrator": integrator_type,
-        "num_vertices": mesh_data.vertices,
+        "num_vertices": len(mesh_data.vertices)
     }
 
     # Define the filename for the JSON output
