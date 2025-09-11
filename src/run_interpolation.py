@@ -1,4 +1,5 @@
 import argparse
+import sys
 import numpy as np
 import scipy
 import trimesh
@@ -56,14 +57,12 @@ def perform_interpolation(interpolator, field_known, ones_known):
 
 def main():
     parser = argparse.ArgumentParser(description='Perform mesh interpolation using different integrators.')
-    parser.add_argument('mesh_id', type=int, help='ID of the mesh to use for interpolation.')
+    parser.add_argument('--mesh_id', type=int, help='ID of the mesh to use for interpolation.')
     parser.add_argument('integrator_type', type=str, choices=['brute_force', 'grf', 'grf_plus'],
                         help='Type of integrator to use (brute_force, grf, grf_plus).')
     parser.add_argument('--unweighted', type=bool, default=False,
                         help="Use weighted adj matrices")
     parser.add_argument('--p_halt', type=float, default=.1,
-                        help="Use weighted adj matrices")
-    parser.add_argument('--unweighted', type=bool, default=False,
                         help="Use weighted adj matrices")
     parser.add_argument('--normalize', type=bool, default=True,
                         help="Normalize adj" )
@@ -114,7 +113,8 @@ def main():
     elapsed = end_time - start_time
 
     # Perform interpolation and calculate metrics (steps for later subtasks)
-    interpolated_fields = perform_interpolation(integrator, field_known, ones_known)
+    interpolator = Interpolator(integrator, vertices_known, vertices_interpolate)
+    interpolated_fields = perform_interpolation(interpolator, field_known, ones_known)
     frobenius_norm, cosine_similarity = calculate_interpolation_metrics(true_fields, interpolated_fields)
 
     print(f"Frobenius Norm: {frobenius_norm}")
