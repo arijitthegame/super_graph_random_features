@@ -126,7 +126,8 @@ def main():
         "frobenius_norm": frobenius_norm,
         "cosine_similarity": cosine_similarity,
         "time": elapsed,
-        "integrator": integrator_type
+        "integrator": integrator_type,
+        "num_vertices": mesh_data.vertices
     }
 
 # Define the filename for the JSON output
