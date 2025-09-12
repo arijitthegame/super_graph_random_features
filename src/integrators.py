@@ -62,7 +62,7 @@ class GRFPlusGraphIntegrator:
         else:
             all_walks_list_1 = get_all_walks_list(graph_adj_lists, p_halt, num_walks)
             self.M = super_get_approx_gram_mat(
-                self.M, graph_adj_lists, p_halt, all_walks_list, all_walks_list, func
+                self.M, graph_adj_lists, p_halt, all_walks_list, all_walks_list_1, func
             )
 
     def integrate(self, X_tensor):
