@@ -22,6 +22,20 @@ class BruteForceGraphIntegrator:
         return self.M
 
 
+class AlMohyGraphIntegrator:
+    def __init__(self, mu, graph_adj_lists, weight_list, normalize=True):
+        super().__init__()
+        self.M = get_adj_mat(graph_adj_lists, weight_list).toarray()
+        if normalize:
+            self.M = get_U_matrix(self.M, mu)
+
+    def integrate(self, X_tensor):
+        return scipy.sparse.linalg.expm_multiply(self.M, X_tensor)
+
+    def get_m_matrix(self):
+        raise ValueError("This method does not compute the kernel")
+
+
 class GRFGraphIntegrator:
     def __init__(
         self,
