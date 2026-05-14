@@ -13,4 +13,10 @@ Google DeepMind, Columbia University, Google Research, Independent Researcher, U
  43rd International Conference on Machine Learning (ICML 2026)
 
 
+<p align="center">
+<img src="https://github.com/arijitthegame/super_random_features_graphs/blob/main/walk-stitching-2-1.png"  width="800px"/>
+</p>
+
+
+
 Source code for GRF++ of degree 2 and application to vertex normal predictions. 
