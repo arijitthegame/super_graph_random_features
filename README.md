@@ -18,5 +18,31 @@ Google DeepMind, Columbia University, Google Research, Independent Researcher, U
 </p>
 
 
+## Installation
+```bash
+git clone https://github.com/arijitthegame/super_graph_random_features.git
+cd super_graph_random_features
+python3 -m venv env
+source env/bin/activate
+pip3 install -r requirements.txt
+pip3 install -e . --user
+```
 
-Source code for GRF++ of degree 2 and application to vertex normal predictions. 
+## Getting Started
+All code resides in the `src` folder.  We have provided the following : 
+- GRF++ for l=2 and the Poisson Halting probability
+- interpolation on meshes
+
+
+## Citation
+If you find our work useful, please cite : 
+
+```bibtex
+@inproceedings{choromanski2026computationally,
+title={Computationally-efficient Graph Modeling with Refined Graph Random Features},
+author={Krzysztof Marcin Choromanski and Kumar Avinava Dubey and Arijit Sehanobish and Isaac Reid},
+booktitle={Forty-third International Conference on Machine Learning},
+year={2026},
+url={https://openreview.net/forum?id=NvJPE1oiKd}
+}
+```
