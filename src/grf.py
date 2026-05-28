@@ -75,7 +75,7 @@ class WLPOISSON(WLDISTRIB):
     if k == 0:
         return 1.0
     else:
-        return 1.0 - jax.scipy.special.gammaincc(k, self.lambda_param) / scipy.special.factorial(k - 1)
+        return 1.0 - scipy.special.gammaincc(k, self.lambda_param) / scipy.special.factorial(k - 1)
 
 
 
