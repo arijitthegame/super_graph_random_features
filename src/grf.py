@@ -77,42 +77,45 @@ class WLPOISSON(WLDISTRIB):
     else:
         return 1.0 - scipy.special.gammaincc(k, self.lambda_param) / scipy.special.factorial(k - 1)
 
-
-
-
-def get_regular_walk_path(adj_lists, base_vertex, p_halt):
+def get_regular_walk_path(adj_lists, base_vertex,
+                     p_halt, wl_distribution=None):
     "Do a simple random walk and get vertex history"
     vertex_log = [base_vertex]  # Set starting vertex
     nb_vertices = len(adj_lists)
     current_vertex = base_vertex
-    while rnd.uniform(0, 1) > p_halt:  # Terminate with probability p
-        rnd_index = int(
-            rnd.uniform(0, 1) * len(adj_lists[current_vertex])
-        )  # Choose a new vertex
+    if wl_distribution is None:
+      while (rnd.uniform(0,1) > p_halt): # Terminate with probability p
+          rnd_index = int(rnd.uniform(0,1) * len(adj_lists[current_vertex]))  # Choose a new vertex
+          current_vertex = adj_lists[current_vertex][rnd_index]
+          vertex_log.append(current_vertex)
+      return vertex_log
+    else:
+      nb_steps = wl_distribution.length()
+      while (nb_steps > 0):
+        rnd_index = int(rnd.uniform(0,1) * len(adj_lists[current_vertex]))
         current_vertex = adj_lists[current_vertex][rnd_index]
         vertex_log.append(current_vertex)
-    return vertex_log
+        nb_steps = nb_steps - 1
+      return vertex_log
 
 
-def get_walks_list(adj_lists, base_vertex, p_halt, nb_random_walks):
+def get_walks_list(adj_lists, base_vertex, p_halt, nb_random_walks,
+                   wl_distribution=None):
     "Get a list of random walks out of a specified base vertex"
     all_walks_log = []
     for _ in range(nb_random_walks):
-        all_walks_log.append(get_regular_walk_path(adj_lists, base_vertex, p_halt))
+        all_walks_log.append(get_regular_walk_path(adj_lists, base_vertex,
+                                                   p_halt, wl_distribution))
     return all_walks_log
 
-
-def get_all_walks_list(adj_lists, p_halt, nb_random_walks):
+def get_all_walks_list(adj_lists, p_halt, nb_random_walks, wl_distribution=None):
     "Gets the walk lists out of every vertex"
     nb_vertices = len(adj_lists)
     all_walks_list = []
 
     for vertex in range(nb_vertices):
-        all_walks_list.append(
-            get_walks_list(adj_lists, vertex, p_halt, nb_random_walks)
-        )
-
-    return all_walks_list
+        all_walks_list.append(get_walks_list(adj_lists, vertex, p_halt,
+                                             nb_random_walks, wl_distribution))
 
 
 def get_U_matrix(W, sigma):
@@ -242,7 +245,8 @@ class ModulationFunctions:
 """ ----- Functions to actually construct GRFs to approximate graph kernels ----- """
 
 
-def create_rf_vector_from_walks_list(U, adj_lists, p_halt, walks_list, f):
+def create_rf_vector_from_walks_list(U, adj_lists, p_halt, walks_list, f,
+                                     wl_distribution=None):
     """Function to create an RF vector from a list of walks.
     U is the weighted adjacency matrix."""
 
@@ -263,21 +267,26 @@ def create_rf_vector_from_walks_list(U, adj_lists, p_halt, walks_list, f):
 
     # Store product of weights and marginal probabilities.
     for walk in walks_list:
-        weights_product = 1.0
-        marginal_proby = 1.0
+        weights_product = 1.
+        marginal_proby = 1.
         for step, node_pos in enumerate(walk):
-            rf_vector[node_pos] += (weights_product / marginal_proby) * f_vec[step]
-            if step < len(walk) - 1:
-                weights_product *= U[walk[step]][walk[step + 1]]
-                marginal_proby *= (1 - p_halt) / len(adj_lists[node_pos])
+            if wl_distribution is None:
+              rf_vector[node_pos] += (weights_product  /  marginal_proby ) * f_vec[step]
+            else:
+              rf_vector[node_pos] += (weights_product  /  (marginal_proby * wl_distribution.tail_func(step))) * f_vec[step]
+            if step < len(walk)-1:
+                weights_product *= U[walk[step]][walk[step+1]]
+                if wl_distribution is None:
+                  marginal_proby *= (1 - p_halt) / len(adj_lists[node_pos])
+                else:
+                   marginal_proby *= 1.0 / len(adj_lists[node_pos])
 
-    # Normalise by number if walks.
+    # Normalise by number of walks.
     rf_vector /= nb_walks
 
     return rf_vector
 
-
-def create_lr_fact(U, adj_lists, p_halt, all_walks_list, f):
+def create_lr_fact(U, adj_lists, p_halt, all_walks_list, f, wl_distribution=None):
     """Construct a GRF for every graph node.
     Use it to get 'low rank' decomposition of kernel."""
 
@@ -285,9 +294,7 @@ def create_lr_fact(U, adj_lists, p_halt, all_walks_list, f):
 
     # Stack up GRF vectors for each start node.
     for walks_list in all_walks_list:
-        rf_vector = create_rf_vector_from_walks_list(
-            U, adj_lists, p_halt, walks_list, f
-        )
+        rf_vector = create_rf_vector_from_walks_list(U, adj_lists, p_halt, walks_list, f, wl_distribution)
         rf_vectors.append(rf_vector)
 
     A_matrix = np.asarray(rf_vectors)
@@ -295,21 +302,17 @@ def create_lr_fact(U, adj_lists, p_halt, all_walks_list, f):
 
     return A_matrix, B_matrix
 
-
-def get_approx_gram_mat(U, adj_lists, p_halt, all_walks_list, f):
+def get_approx_gram_mat(U, adj_lists, p_halt, all_walks_list, f, wl_distribution=None):
     "Combine the GRFs to get a kernel estimate."
-    A_matrix, B_matrix = create_lr_fact(U, adj_lists, p_halt, all_walks_list, f)
+    A_matrix,B_matrix = create_lr_fact(U, adj_lists, p_halt, all_walks_list, f, wl_distribution)
     # Take the matrix product between GRFs to get approximate graph kernel.
     approximate_matrix = np.matmul(A_matrix, B_matrix)
     return approximate_matrix
 
-
-def super_get_approx_gram_mat(
-    U, adj_lists, p_halt, all_walks_list, second_all_walks_list, f
-):
+def super_get_approx_gram_mat(U, adj_lists, p_halt, all_walks_list, second_all_walks_list, f, wl_distribution=None):
     "Combine the GRFs to get a kernel estimate."
-    A_matrix, B_matrix = create_lr_fact(U, adj_lists, p_halt, all_walks_list, f)
-    C_matrix, D_matrix = create_lr_fact(U, adj_lists, p_halt, second_all_walks_list, f)
+    A_matrix,B_matrix = create_lr_fact(U, adj_lists, p_halt, all_walks_list, f, wl_distribution)
+    C_matrix,D_matrix = create_lr_fact(U, adj_lists, p_halt, second_all_walks_list, f, wl_distribution)
     # Take the matrix product between GRFs to get approximate graph kernel.
     first_approximate_matrix = np.matmul(A_matrix, B_matrix)
     second_approximate_matrix = np.matmul(C_matrix, D_matrix)
