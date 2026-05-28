@@ -3,7 +3,7 @@ import random as rnd
 from matplotlib import pyplot as plt
 from numpy import array, zeros, diag, diagflat, dot
 import scipy
-
+from abc import ABC, abstractmethod
 
 """ ----- Groundtruth kernels we want to estimate. ----- """
 
@@ -56,6 +56,28 @@ class GroundtruthKernels:
 
 
 """ ----- Functions to do with sampling random walks. ----- """
+
+class WLDISTRIB(ABC):
+  @abstractmethod
+  def length(self):
+    pass
+  @abstractmethod
+  def tail_func(self, k: int): # P(WL >= k)
+    pass
+
+class WLPOISSON(WLDISTRIB):
+  def __init__(self, lambda_param):
+    self.lambda_param = lambda_param
+  def length(self):
+        length = np.random.poisson(self.lambda_param)
+        return length
+  def tail_func(self, k: int):
+    if k == 0:
+        return 1.0
+    else:
+        return 1.0 - jax.scipy.special.gammaincc(k, self.lambda_param) / scipy.special.factorial(k - 1)
+
+
 
 
 def get_regular_walk_path(adj_lists, base_vertex, p_halt):
